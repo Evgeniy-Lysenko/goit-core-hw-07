@@ -6,9 +6,6 @@ class Field: # class for working with fields
         self.value = value
 
     def __str__(self):
-        # Если это объект date, форматируем в DD.MM.YYYY
-        if isinstance(self.value, date):
-            return self.value.strftime("%d.%m.%Y")
         return str(self.value)
 
 
@@ -28,12 +25,14 @@ class Phone(Field): # class for working with phone numbers
 class Birthday(Field):
     def __init__(self, value):
         try:
-            parsed = datetime.strptime(value, "%d.%m.%Y").date()
+            datetime.strptime(value, "%d.%m.%Y")
         except ValueError:
             raise ValueError("Invalid date format. Use DD.MM.YYYY")
-        super().__init__(parsed)
-
-
+        super().__init__(value)
+   
+    def __str__(self):
+        return self.value
+        
 class Record: # class for working with records
     def __init__(self, name): 
         self.name = Name(name)
@@ -42,7 +41,7 @@ class Record: # class for working with records
 
     def add_birthday(self, birthday): # add birthday to the record self.birthday = add_birthday
         self.birthday = Birthday(birthday)
-
+        
     def add_phone(self, phone): # add phone to the record
         self.phones.append(Phone(phone))
 
@@ -97,11 +96,13 @@ class AddressBook(UserDict): # class for working with address book
     def get_upcoming_birthdays(self, days=7): # get upcoming birthdays
         upcoming_birthdays = []
         today = date.today()    
-        for useb in self.data.values():
-            if not useb.birthday:
+        for user_b in self.data.values():
+            if not user_b.birthday:
                 continue
+            
+            birthday_date = datetime.strptime(user_b.birthday.value, "%d.%m.%Y").date()
 
-            birthday_this_year = useb.birthday.value.replace(year=today.year)
+            birthday_this_year = birthday_date.replace(year=today.year)
             if birthday_this_year < today:
                 birthday_this_year = birthday_this_year.replace(year=today.year + 1) # Перевірка, чи не буде припадати день народження вже наступного року
 
@@ -109,7 +110,7 @@ class AddressBook(UserDict): # class for working with address book
                 birthday_this_year = self.adjust_for_weekend(birthday_this_year)
                 congratulation_date_str = birthday_this_year.strftime("%d.%m.%Y")
                 
-                upcoming_birthdays.append({"name": useb.name.value, "birthday": congratulation_date_str})
+                upcoming_birthdays.append({"name": user_b.name.value, "birthday": congratulation_date_str})
         return upcoming_birthdays
 
     def __str__(self): # string representation of the address book
@@ -128,6 +129,8 @@ def input_error(func): # decorator for error handling
             return "Contact not found."
         except IndexError:
             return "Invalid command format."
+        except AttributeError:
+            return "Contact not found."
 
     return inner
 
@@ -159,8 +162,6 @@ def change_contact(args, book: AddressBook): # change contact phone
         raise ValueError("Name old phone and new phone are required")
     name, old_phone, new_phone = args[0], args[1], args[2]
     record = book.find(name)
-    if record is None:
-        return "Contact not found."
     record.edit_phone(old_phone, new_phone)
     return "Contact updated."
 
@@ -170,8 +171,6 @@ def add_birthday(args, book: AddressBook): # add birthday
         raise ValueError("Name and birthday are required")
     name, birthday = args[0], args[1]
     record = book.find(name)
-    if record is None:
-        return "Contact not found."
     record.add_birthday(birthday)
     return "Birthday added."
  
@@ -181,8 +180,6 @@ def contact_phone(args, book: AddressBook):# get contact phone
         raise ValueError("Name is required")   
     name = args[0]
     record = book.find(name)
-    if record is None:
-        return "Contact not found."
     if not record.phones:
         return "No phones found for this contact."
     return "; ".join(p.value for p in record.phones) # return all phones
@@ -193,8 +190,6 @@ def show_birthday(args, book: AddressBook): # get contact birthday
         raise ValueError("Name is required")
     name = args[0]
     record = book.find(name)
-    if record is None:
-        return "Contact not found."
     if not record.birthday:
         return "Birthday not set for this contact."
     return str(record.birthday)
@@ -239,7 +234,7 @@ def main():
 
         command, args = parse_input(user_input) # parse the input
 
-        if command in ["close", "exit"]: # exit commands
+        if command in ["close", "exit", "q"]: # exit commands
             print("Good bye!")
             break
         elif command == "hello": # hello command
