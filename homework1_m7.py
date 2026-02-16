@@ -96,11 +96,11 @@ class AddressBook(UserDict): # class for working with address book
     def get_upcoming_birthdays(self, days=7): # get upcoming birthdays
         upcoming_birthdays = []
         today = date.today()    
-        for user_b in self.data.values():
-            if not user_b.birthday:
+        for contact_b in self.data.values():
+            if not contact_b.birthday:
                 continue
             
-            birthday_date = datetime.strptime(user_b.birthday.value, "%d.%m.%Y").date()
+            birthday_date = datetime.strptime(contact_b.birthday.value, "%d.%m.%Y").date()
 
             birthday_this_year = birthday_date.replace(year=today.year)
             if birthday_this_year < today:
@@ -110,7 +110,7 @@ class AddressBook(UserDict): # class for working with address book
                 birthday_this_year = self.adjust_for_weekend(birthday_this_year)
                 congratulation_date_str = birthday_this_year.strftime("%d.%m.%Y")
                 
-                upcoming_birthdays.append({"name": user_b.name.value, "birthday": congratulation_date_str})
+                upcoming_birthdays.append({"name": contact_b.name.value, "birthday": congratulation_date_str})
         return upcoming_birthdays
 
     def __str__(self): # string representation of the address book
